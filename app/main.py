@@ -10,7 +10,7 @@ def handle_client(connection):
         data =  connection.recv(1024)
         if not data:
              break
-        response= handle_command(data_)
+        response= handle_command(data)
         connection.sendall(response)
         
     connection.close()
