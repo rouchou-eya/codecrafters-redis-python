@@ -29,7 +29,8 @@ def command_get(key):
         del store[key]
         return b"$-1\r\n"
   
-    return to_bulk_string(store[key])
+    return to_bulk_string(value)
+
 
 def handle_client(connection):
     while True:
