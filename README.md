@@ -7,54 +7,39 @@ In this challenge, you'll build a toy Redis clone that's capable of handling
 basic commands like `PING`, `SET` and `GET`. Along the way we'll learn about
 event loops, the Redis protocol and more.
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
 
-# Passing the first stage
 
-The entry point for your Redis implementation is in `app/main.py`. Study and
-uncomment the relevant code, then run the command below to execute the tests on
-our servers:
+# Build Your Own Redis (Python)
 
-```sh
-codecrafters submit
-```
+A multithreaded, in-memory key-value server built from scratch in Python over raw TCP sockets, implementing the Redis Serialization Protocol (RESP).
 
-That's all!
+---
 
-# Stage 2 & beyond
+## I. System Architecture
+Unlike **SQLite** (which opens/closes a local file per query), Redis keeps a **persistent TCP connection** open to avoid repeated network handshakes:
 
-Note: This section is for stages 2 and beyond.
+* **Transport Layer (OS Sockets):** Reserves port `6379` to maintain an ordered byte stream with each client.
+* **Application Layer (RESP Parser):** Decodes raw bytes (`\r\n` frames), executes commands, and encodes replies back.
 
-1. Ensure you have `uv` installed locally
-1. Run `./your_program.sh` to run your Redis server, which is implemented in
-   `app/main.py`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+---
 
-# Troubleshooting
+## II. Concurrency Model
+* **`main()` (Dispatcher):** Loops on `server_socket.accept()` without blocking on client logic.
+* **`threading.Thread`:** Spawns a dedicated worker thread (`handle_client`) per connection so multiple clients run concurrently.
 
-## module `socket` has no attribute `create_server`
+---
 
-When running your server locally, you might see an error like this:
+## III. Supported Commands
 
-```
-Traceback (most recent call last):
-  File "/.../python3.7/runpy.py", line 193, in _run_module_as_main
-    "__main__", mod_spec)
-  File "/.../python3.7/runpy.py", line 85, in _run_code
-    exec(code, run_globals)
-  File "/app/app/main.py", line 11, in <module>
-    main()
-  File "/app/app/main.py", line 6, in main
-    s = socket.create_server(("localhost", 6379), reuse_port=True)
-AttributeError: module 'socket' has no attribute 'create_server'
-```
+| Command | Example | RESP Wire Format | Reply Type | Response |
+| :--- | :--- | :--- | :--- | :--- |
+| **`PING`** | `PING` | `*1\r\n$4\r\nPING\r\n` | Simple String (`+`) | `+PONG\r\n` |
+| **`ECHO`** | `ECHO hey` | `*2\r\n$4\r\nECHO\r\n$3\r\nhey\r\n` | Bulk String (`$`) | `$3\r\nhey\r\n` |
+| **`SET`** | `SET foo bar` | `*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n` | Simple String (`+`) | `+OK\r\n` |
+| **`GET`** | `GET foo` | `*2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n` | Bulk String (`$`) / Null | `$3\r\nbar\r\n` or `$-1\r\n` |
 
-This is because `socket.create_server` was introduced in Python 3.8, and you
-might be running an older version.
+---
 
-You can fix this by installing Python 3.8 locally and using that.
+## IV. Storage Engine & Complexity
+* **O(1) Lookup & Storage:** Uses an in-memory Python `dict` (hash table) for constant **O(1)** average read/write complexity.
 
-If you'd like to use a different version of Python, change the `buildpack` value
-in `codecrafters.yml`.
