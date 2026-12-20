@@ -16,9 +16,9 @@ def handle_client(connection):
     connection.close()
 
 
-def handle_command(data_):
+def handle_command(data):
     parts= data.decode("utf-8").split("\r\n")
-    command=parts[2].upper()
+    command =parts[2].upper()
     if command =="PING":
         return b"+PONG\r\n"
     elif command=="ECHO":
