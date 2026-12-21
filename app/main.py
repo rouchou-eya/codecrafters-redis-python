@@ -1,36 +1,7 @@
 import socket  # noqa: F401
 import threading
-import time
-store={}
-
-
-def to_simple_string(text):
-    return f"+{text}\r\n".encode("utf-8")
-
-def to_bulk_string(text):
-    return f"${len(text)}\r\n{text}\r\n".encode("utf-8")
-
-def command_set(key, value, option=None, duration=None):
-    expires_at = None
-    if option == "PX" and duration is not None:
-        expires_at = (time.time() * 1000) + duration
-    elif option == "EX" and duration is not None:
-        expires_at = (time.time() * 1000) + (duration * 1000)
-
-    store[key]= (value, expires_at)
-    return to_simple_string("OK")
-
-def command_get(key):
-    if key not in store:
-        return b"$-1\r\n"
-
-    value, expires_at = store[key]
-    if expires_at is not None and (time.time() * 1000) >= expires_at:
-        del store[key]
-        return b"$-1\r\n"
-  
-    return to_bulk_string(value)
-
+from app.commands import handle_command
+from app.resp import *
 
 def handle_client(connection):
     while True:
